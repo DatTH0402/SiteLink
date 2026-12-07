@@ -62,3 +62,24 @@ export const getSsoConfig = () =>
       '/api/v1/auth/sso/config'
     )
     .then((r) => r.data)
+
+
+/** LDAP / Active Directory login (default method) */
+export const ldapLogin = (username: string, password: string) =>
+  api
+    .post<{ access_token: string; token_type: string }>(
+      '/api/v1/auth/ldap/login',
+      { username, password },
+    )
+    .then((r) => r.data)
+
+/** Which login methods the server has enabled (and which one is the default) */
+export const getLoginOptions = () =>
+  api
+    .get<{
+      ldap_enabled: boolean
+      ldap_default_domain: string
+      sso_enabled: boolean
+      default_method: 'ldap' | 'sso' | 'local'
+    }>('/api/v1/auth/login-options')
+    .then((r) => r.data)

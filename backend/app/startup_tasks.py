@@ -18,6 +18,20 @@ log = logging.getLogger("sitelink.startup")
 _LOCK_KEY = 727101
 
 
+def ensure_ldap_enum_value() -> None:
+    """Existing databases: add 'ldap' to the PostgreSQL enum behind users.auth_provider.
+    (Base.metadata.create_all never alters an enum type that already exists.)  Idempotent."""
+    try:
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            exists = conn.execute(
+                text("SELECT 1 FROM pg_type WHERE typname = 'userauthprovider' AND typtype = 'e'")
+            ).first()
+            if exists:
+                conn.execute(text("ALTER TYPE userauthprovider ADD VALUE IF NOT EXISTS 'ldap'"))
+    except Exception:
+        log.exception("could not add 'ldap' to enum userauthprovider")
+
+
 def _claim_once(tag: str) -> bool:
     boot = os.environ.get("SITELINK_BOOT_ID") or str(os.getppid())
     flag = f"/tmp/sitelink_{tag}_{boot}.flag"
@@ -36,6 +50,7 @@ def run_startup_tasks(seed_fn, regen_fn) -> None:
         lock_conn.execute(text("SELECT pg_advisory_lock(:k)"), {"k": _LOCK_KEY})
         try:
             Base.metadata.create_all(bind=engine)
+            ensure_ldap_enum_value()
             run_light_migrations()
             ensure_indexes()
             seed_fn()

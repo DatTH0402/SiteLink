@@ -5,7 +5,7 @@ export interface User {
   full_name?: string
   role: 'admin' | 'user'
   is_active: boolean
-  auth_provider: 'local' | 'sso'
+  auth_provider: 'local' | 'sso' | 'ldap'
 }
 
 export interface Site {

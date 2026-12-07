@@ -13,6 +13,7 @@ class UserRole(str, enum.Enum):
 class UserAuthProvider(str, enum.Enum):
     local = "local"
     sso = "sso"
+    ldap = "ldap"
 
 
 class User(Base):

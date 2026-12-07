@@ -21,5 +21,6 @@ build/
 Thumbs.db
 backups/
 backend/templates/
+backend/templates/*
 
 EOF

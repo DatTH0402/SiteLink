@@ -37,6 +37,12 @@ from app.core.security import create_access_token
 from app.core.config import settings
 from app.utils.deps import get_current_user
 from app.models.user import User
+from pydantic import BaseModel
+from app.services.ldap_auth import (
+    LdapAuthError,
+    get_or_create_ldap_user,
+    ldap_authenticate,
+)
 
 router = APIRouter()
 
@@ -264,3 +270,52 @@ def sso_config():
         "client_id":     settings.SSO_CLIENT_ID,
         "redirect_uri":  settings.SSO_REDIRECT_URI,  # default only
     }
+
+
+# ── LDAP / Active Directory login (default method on the login page) ─────────
+
+class LdapLoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@router.get("/login-options")
+def login_options():
+    """Tells the login page which methods are enabled and which one is the default."""
+    default_method = "local"
+    if settings.SSO_ENABLED:
+        default_method = "sso"
+    if settings.LDAP_ENABLED:
+        default_method = "ldap"
+    return {
+        "ldap_enabled":        settings.LDAP_ENABLED,
+        "ldap_default_domain": settings.LDAP_DEFAULT_DOMAIN,
+        "sso_enabled":         settings.SSO_ENABLED,
+        "default_method":      default_method,
+    }
+
+
+@router.post("/ldap/login", response_model=Token)
+def ldap_login(
+    payload: LdapLoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """
+    Authenticate against LDAP / Active Directory, then return SiteLink's own JWT.
+    Declared with `def` (not async): the ldap3 calls are blocking, so FastAPI runs
+    this in its thread pool.
+    """
+    if not settings.LDAP_ENABLED:
+        raise HTTPException(status_code=400, detail="LDAP login is not enabled")
+
+    client_ip = request.client.host if request.client else ""
+    try:
+        identity = ldap_authenticate(payload.username, payload.password, client_ip)
+        user = get_or_create_ldap_user(db, identity)
+    except LdapAuthError as exc:
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        raise HTTPException(status_code=exc.status_code, detail=exc.message, headers=headers)
+
+    token = create_access_token({"sub": user.username, "role": user.role.value})
+    return {"access_token": token, "token_type": "bearer"}

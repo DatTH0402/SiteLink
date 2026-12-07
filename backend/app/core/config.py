@@ -26,6 +26,21 @@ class Settings(BaseSettings):
     # This default is used only as fallback for sso/config endpoint.
     SSO_REDIRECT_URI: str = "http://localhost:8081/sitelink/sso/callback"
 
+    # LDAP / Active Directory (default login method)
+    LDAP_ENABLED: bool = True
+    LDAP_URL: str = "ldap://10.2.19.100:389"
+    LDAP_DEFAULT_DOMAIN: str = "mobifone.vn"      # appended when the user types a short name
+    LDAP_BASE_DN: str = ""                        # only for reading displayName/mail after login
+    LDAP_TIMEOUT: int = 10
+    LDAP_START_TLS: bool = False
+    LDAP_TLS_VERIFY: bool = False
+    LDAP_FETCH_PROFILE: bool = True
+    LDAP_AUTO_CREATE_USERS: bool = True
+    LDAP_LINK_EXISTING_USERS: bool = False
+    LDAP_PROTECTED_USERNAMES: str = "admin"
+    LDAP_MAX_FAILS: int = 5
+    LDAP_FAIL_WINDOW_SEC: int = 300
+
     @property
     def DATABASE_URL(self) -> str:
         return (
