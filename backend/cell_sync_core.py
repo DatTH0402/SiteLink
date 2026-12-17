@@ -43,15 +43,15 @@ BW_4G_WITH_UNIT  = True         # 4G bandwidth as "20MHz" (False -> "20")
 
 # ── Source URLs ───────────────────────────────────────────────────────────────
 URLS: Dict[str, str] = {
-    "ericsson_3g": "http://10.50.87.168/freework/ericsson_sitecell_umts_data.php?export=csv&token=c0b0575ce350303e9192335a9fa52ebac6bd33dc10a7ea47fe04b8bd1fbde71c",
-    "huawei_3g":   "http://10.50.87.168/freework/huawei_sitecell_umts_data.php?export=csv&token=096b07429cbb8a83918ce713a3646c061ab1f13043037abaa683373c9c9b756b",
-    "nokia_3g":    "http://10.50.87.168/freework/nokia_sitecell_3g_data.php?export=csv&token=3723ede0f68a6e08f7eb96d7a8d77835b8e1cc6c9b70ccfa8f86103077967dba",
-    "ericsson_4g": "http://10.50.87.168/freework/ericsson_sitecell_lte_data.php?export=csv&token=c0b0575ce350303e9192335a9fa52ebac6bd33dc10a7ea47fe04b8bd1fbde71c",
-    "huawei_4g":   "http://10.50.87.168/freework/huawei_sitecell_lte_data.php?export=csv&token=096b07429cbb8a83918ce713a3646c061ab1f13043037abaa683373c9c9b756b",
-    "nokia_4g":    "http://10.50.87.168/freework/nokia_sitecell_4g_data.php?export=csv&token=3723ede0f68a6e08f7eb96d7a8d77835b8e1cc6c9b70ccfa8f86103077967dba",
-    "ericsson_5g": "http://10.50.87.168/freework/ericsson_sitecell_nr_data.php?export=csv&token=c0b0575ce350303e9192335a9fa52ebac6bd33dc10a7ea47fe04b8bd1fbde71c",
-    "huawei_5g":   "http://10.50.87.168/freework/huawei_sitecell_nr_data.php?export=csv&token=096b07429cbb8a83918ce713a3646c061ab1f13043037abaa683373c9c9b756b",
-    "nokia_5g":    "http://10.50.87.168/freework/nokia_sitecell_5g_data.php?export=csv&token=3723ede0f68a6e08f7eb96d7a8d77835b8e1cc6c9b70ccfa8f86103077967dba",
+    "ericsson_3g": "https://10.50.87.168/freework/ericsson_sitecell_umts_data.php?export=csv&token=c0b0575ce350303e9192335a9fa52ebac6bd33dc10a7ea47fe04b8bd1fbde71c",
+    "huawei_3g":   "https://10.50.87.168/freework/huawei_sitecell_umts_data.php?export=csv&token=096b07429cbb8a83918ce713a3646c061ab1f13043037abaa683373c9c9b756b",
+    "nokia_3g":    "https://10.50.87.168/freework/nokia_sitecell_3g_data.php?export=csv&token=3723ede0f68a6e08f7eb96d7a8d77835b8e1cc6c9b70ccfa8f86103077967dba",
+    "ericsson_4g": "https://10.50.87.168/freework/ericsson_sitecell_lte_data.php?export=csv&token=c0b0575ce350303e9192335a9fa52ebac6bd33dc10a7ea47fe04b8bd1fbde71c",
+    "huawei_4g":   "https://10.50.87.168/freework/huawei_sitecell_lte_data.php?export=csv&token=096b07429cbb8a83918ce713a3646c061ab1f13043037abaa683373c9c9b756b",
+    "nokia_4g":    "https://10.50.87.168/freework/nokia_sitecell_4g_data.php?export=csv&token=3723ede0f68a6e08f7eb96d7a8d77835b8e1cc6c9b70ccfa8f86103077967dba",
+    "ericsson_5g": "https://10.50.87.168/freework/ericsson_sitecell_nr_data.php?export=csv&token=c0b0575ce350303e9192335a9fa52ebac6bd33dc10a7ea47fe04b8bd1fbde71c",
+    "huawei_5g":   "https://10.50.87.168/freework/huawei_sitecell_nr_data.php?export=csv&token=096b07429cbb8a83918ce713a3646c061ab1f13043037abaa683373c9c9b756b",
+    "nokia_5g":    "https://10.50.87.168/freework/nokia_sitecell_5g_data.php?export=csv&token=3723ede0f68a6e08f7eb96d7a8d77835b8e1cc6c9b70ccfa8f86103077967dba",
 }
 
 VENDOR_KEYS: Dict[str, Dict[str, str]] = {
@@ -642,8 +642,14 @@ _BUILDERS = {
 # ═════════════════════════════════════════════════════════════════════════════
 def fetch_csv(url: str, label: str) -> Optional[pd.DataFrame]:
     try:
-        # Added verify=False to ignore self-signed/internal SSL certificates
-        r = requests.get(url, timeout=120, verify=False)
+        # 1. verify=False ignores self-signed SSL cert warnings
+        # 2. proxies={"http": None, "https": None} bypasses the Squid proxy (like --noproxy "*")
+        r = requests.get(
+            url, 
+            timeout=120, 
+            verify=False,
+            proxies={"http": None, "https": None}
+        )
         r.raise_for_status()
         try:
             df = pd.read_csv(io.BytesIO(r.content), dtype=str, encoding="utf-8-sig", low_memory=False)
@@ -655,6 +661,7 @@ def fetch_csv(url: str, label: str) -> Optional[pd.DataFrame]:
     except Exception as e:
         log.warning("✗ %s: %s", label, e)
         return None
+
 
 _VENDOR_CACHE_TTL = int(os.environ.get("CELL_SYNC_CACHE_TTL", "300"))   # seconds
 _vendor_cache: Dict[tuple, tuple] = {}              # (tech, vendor) -> (timestamp, DataFrame)

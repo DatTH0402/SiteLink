@@ -75,8 +75,8 @@ def _emails(env: str, default: str) -> List[str]:
     return [x.strip() for x in os.environ.get(env, default).split(",") if x.strip()]
 
 
-TO_EMAILS = _emails("MAIL_TO", "dat.tran@mobifone.vn")
-CC_EMAILS = _emails("MAIL_CC", "dat.tran@mobifone.vn")      # duplicates of TO are dropped automatically
+TO_EMAILS = _emails("MAIL_TO", "tuh.vt.tt1@mobifone.vn")
+CC_EMAILS = _emails("MAIL_CC", "thuy.cao@mobifone.vn")      # duplicates of TO are dropped automatically
 WEB_URL = os.environ.get("SITELINK_WEB_URL", "http://10.30.24.169:8081/sitelink/")
 RECONCILE_PATH = os.environ.get("SITELINK_RECONCILE_PATH", "reconcile")
 
